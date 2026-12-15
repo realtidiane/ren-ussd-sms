@@ -65,7 +65,8 @@ export function AuditLog() {
   );
 }
 
-interface U { id: string; email: string; name: string; role: string; active: boolean; lastLoginAt?: string | null }
+// L'API renvoie le rôle sous forme d'objet ({ name, label }), pas de chaîne.
+interface U { id: string; email: string; name: string; role: { name: string; label: string }; active: boolean; lastLoginAt?: string | null }
 
 export function Users() {
   const toast = useToast();
@@ -88,7 +89,7 @@ export function Users() {
   const cols: Column<U>[] = [
     { key: 'n', header: 'Nom', render: (u) => u.name },
     { key: 'e', header: 'E-mail', render: (u) => u.email },
-    { key: 'r', header: 'Rôle', render: (u) => <select className="input w-auto py-1" value={u.role} onChange={(e) => update(u.id, { role: e.target.value })} aria-label={`Rôle de ${u.name}`}>{Object.entries(ROLE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> },
+    { key: 'r', header: 'Rôle', render: (u) => <select className="input w-auto py-1" value={u.role.name} onChange={(e) => update(u.id, { role: e.target.value })} aria-label={`Rôle de ${u.name}`}>{Object.entries(ROLE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> },
     { key: 'l', header: 'Dernière connexion', render: (u) => dateTimeFmt(u.lastLoginAt), hideOnMobile: true },
     { key: 'a', header: 'Compte', render: (u) => <button className={u.active ? 'btn-secondary px-2.5 py-1' : 'btn-success px-2.5 py-1'} onClick={() => update(u.id, { active: !u.active })}>{u.active ? 'Désactiver' : 'Réactiver'}</button> },
   ];

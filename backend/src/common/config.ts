@@ -28,6 +28,13 @@ export const cfg = {
   get ussdGatewayKey() { return secret('USSD_GATEWAY_KEY'); },
   get providerBaseUrl() { return process.env.PROVIDER_BASE_URL ?? `http://127.0.0.1:${num('PORT', 3000)}/api/provider`; },
   get publicBaseUrl() { return process.env.PUBLIC_BASE_URL ?? `http://127.0.0.1:${num('PORT', 3000)}`; },
+  /** Réglage Express « trust proxy » : vide = aucun proxy de confiance (X-Forwarded-For ignoré). */
+  get trustProxy(): boolean | number | string {
+    const v = (process.env.TRUST_PROXY ?? '').trim();
+    if (v === '' || v === 'false') return false;
+    if (v === 'true') return true;
+    return /^\d+$/.test(v) ? Number(v) : v;
+  },
   get corsOrigins() { return (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:8088,http://127.0.0.1:8088').split(',').map((s) => s.trim()).filter(Boolean); },
   get ussdSessionTtl() { return num('USSD_SESSION_TTL_SECONDS', 120); },
   get ussdPaymentWaitMs() { return num('USSD_PAYMENT_WAIT_MS', 800); },

@@ -20,7 +20,11 @@ docker compose up -d --build
 | Back-office | <http://localhost:8088> |
 | API + Swagger | <http://localhost:3000/api/docs> |
 | PostgreSQL | `localhost:5434` (identifiants dans `.env`) |
-| Redis | `localhost:6379` |
+| Redis | `localhost:6379` (mot de passe `REDIS_PASSWORD` dans `.env`) |
+
+PostgreSQL, Redis et l'API ne sont publiés que sur la machine elle-même (`127.0.0.1`) ; seul le back-office (port 8088) est joignable depuis le réseau local.
+
+> **Mise à jour d'un `.env` existant** : Redis exige désormais un mot de passe. Ajoutez une ligne `REDIS_PASSWORD=` (valeur aléatoire) à `.env`, puis `docker compose up -d --build`. Hors Docker, mettez aussi ce mot de passe dans `REDIS_URL` (`redis://:<mot de passe>@localhost:6379`).
 
 Au premier démarrage la base est migrée et remplie de données fictives (20 abonnés `REN001`–`REN020`, 58 factures, 42 paiements, 3 signalements). Pour remettre les données à zéro :
 
@@ -66,12 +70,12 @@ cd ../frontend ; npm ci ; npm run dev      # http://127.0.0.1:5173 (proxy /api v
 ```powershell
 cd backend
 npm test            # 15 tests unitaires
-npm run test:e2e    # 34 tests end-to-end (API réelle + PostgreSQL + Redis ; base ren_test, Redis db 1)
+npm run test:e2e    # 42 tests end-to-end (API réelle + PostgreSQL + Redis ; base ren_test, Redis db 1)
 ```
 
 Charge (k6 via Docker) : voir `docs/load-and-failure-report.md` §2.4. Résultats bruts : `load-tests/k6/result-*.txt`.
 
-Dernier résultat mesuré : unitaires 15/15, e2e 34/34 ; k6 200 sessions simultanées (réflexion utilisateur 2 s) : 0 % d'erreur, écrans p99 = 552 ms, écran final de paiement p95 = 244 ms, **0 double paiement** (contrôle SQL). En rafale sans pause, l'écran final de paiement dépasse 1 s (p95 = 2,9 s) : voir le rapport.
+Dernier résultat mesuré : unitaires 15/15, e2e 42/42 ; k6 200 sessions simultanées (réflexion utilisateur 2 s) : 0 % d'erreur, écrans p99 = 552 ms, écran final de paiement p95 = 244 ms, **0 double paiement** (contrôle SQL). En rafale sans pause, l'écran final de paiement dépasse 1 s (p95 = 2,9 s) : voir le rapport.
 
 ## Documentation
 
@@ -100,7 +104,7 @@ scripts/      init-env.ps1 (génération des secrets)
 
 ## Configuration
 
-Toutes les variables sont dans `.env.example` (aucun secret dans le code ; le serveur refuse de démarrer si un secret manque). Réglages utiles : `WEB_CONCURRENCY` (processus Node du backend), `USSD_PAYMENT_WAIT_MS` (attente du résultat dans l'écran USSD), `PROVIDER_SETTLE_DELAY_MS` (délai de règlement du fournisseur simulé), `THROTTLE_LIMIT` (requêtes/minute/IP).
+Toutes les variables sont dans `.env.example` (aucun secret dans le code ; le serveur refuse de démarrer si un secret manque). Réglages utiles : `WEB_CONCURRENCY` (processus Node du backend), `USSD_PAYMENT_WAIT_MS` (attente du résultat dans l'écran USSD), `PROVIDER_SETTLE_DELAY_MS` (délai de règlement du fournisseur simulé), `THROTTLE_LIMIT` (requêtes/minute/IP), `TRUST_PROXY` (proxys de confiance devant l'API : l'adresse IP du client n'est lue dans `X-Forwarded-For` que derrière un proxy déclaré ; docker-compose fixe 1 pour nginx), `REDIS_PASSWORD` (obligatoire avec docker-compose).
 
 ## Limites connues
 

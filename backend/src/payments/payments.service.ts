@@ -344,7 +344,17 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
       return this.prisma.payment.findUniqueOrThrow({ where: { id: p.id } });
     }
     if (view.amount !== p.amount) {
-      await this.prisma.paymentEvent.create({ data: { paymentId: p.id, type: 'VERIFY', source, outcome: 'AMOUNT_MISMATCH', payload: { renAmount: p.amount, providerAmount: view.amount } } });
+      // Montant différent chez le fournisseur : jamais de confirmation. L'écart est journalisé une seule fois
+      // (le balayeur repasse toutes les 30 s), puis le paiement expire pour ne pas bloquer la facture ;
+      // le rapprochement signale l'écart (remboursement à traiter).
+      const logged = await this.prisma.paymentEvent.count({ where: { paymentId: p.id, type: 'VERIFY', outcome: 'AMOUNT_MISMATCH' } });
+      if (!logged) {
+        await this.prisma.paymentEvent.create({ data: { paymentId: p.id, type: 'VERIFY', source, outcome: 'AMOUNT_MISMATCH', payload: { renAmount: p.amount, providerAmount: view.amount } } });
+      }
+      if (p.status === 'PENDING' && age > cfg.paymentExpiryMs) {
+        await this.transition(p.id, 'EXPIRED', { source, reason: 'AMOUNT_MISMATCH' });
+        return this.prisma.payment.findUniqueOrThrow({ where: { id: p.id } });
+      }
       return p;
     }
     if (view.status === 'SUCCESS') await this.transition(p.id, 'SUCCESS', { source, providerTxId: view.txId, payload: { verified: true } });

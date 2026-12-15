@@ -17,3 +17,9 @@ prof/
 load-tests/k6/summary.json
 load-tests/k6/k6-output.txt
 *.tsbuildinfo
+
+# Sauvegardes locales avant correctifs
+sauvegarde_*.zip
+
+# Cache local d’outil de développement
+.impeccable/

@@ -7,6 +7,8 @@ import { cfg } from './common/config';
 /** Configuration commune (production et tests d'intégration). */
 export function configureApp(app: INestApplication, opts: { swagger?: boolean } = {}) {
   app.setGlobalPrefix('api');
+  // L'adresse IP du client (audit, anti-brute-force) n'est lue dans X-Forwarded-For que derrière un proxy déclaré.
+  app.getHttpAdapter().getInstance().set('trust proxy', cfg.trustProxy);
   app.use(helmet());
   app.enableCors({
     origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {

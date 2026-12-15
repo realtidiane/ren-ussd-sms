@@ -10,6 +10,8 @@ import { cfg } from '../common/config';
 
 const MAX_FAILS = 5;
 const LOCK_SECONDS = 15 * 60;
+/** Index des sessions ouvertes d'un utilisateur : permet de les fermer toutes d'un coup. */
+const userSessionsKey = (userId: string) => `auth:user:${userId}:sessions`;
 
 function ttlSeconds(expr: string): number {
   const m = /^(\d+)([smhd])?$/.exec(expr.trim());
@@ -51,6 +53,7 @@ export class AuthService {
     const token = await this.jwt.signAsync({ sub: user.id, jti }, { secret: cfg.jwtSecret, expiresIn });
     const session: AuthUser = { id: user.id, email: user.email, name: user.name, role: user.role.name, permissions: user.role.permissions, jti };
     await this.redis.setJson(`auth:session:${jti}`, session, expiresIn);
+    await this.redis.client.multi().sadd(userSessionsKey(user.id), jti).expire(userSessionsKey(user.id), expiresIn).exec();
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     await this.audit.log({ userId: user.id, userEmail: user.email, action: 'LOGIN', ip });
     return { accessToken: token, tokenType: 'Bearer', expiresIn, user: this.publicUser(session) };
@@ -58,8 +61,20 @@ export class AuthService {
 
   async logout(user: AuthUser, ip?: string) {
     await this.redis.del(`auth:session:${user.jti}`);
+    await this.redis.client.srem(userSessionsKey(user.id), user.jti);
     await this.audit.log({ userId: user.id, userEmail: user.email, action: 'LOGOUT', ip });
     return { success: true };
+  }
+
+  /**
+   * Ferme toutes les sessions d'un utilisateur (compte désactivé, rôle modifié) :
+   * les permissions sont copiées dans la session à la connexion, elles ne doivent pas survivre au changement.
+   */
+  async revokeUserSessions(userId: string): Promise<number> {
+    const key = userSessionsKey(userId);
+    const jtis = await this.redis.client.smembers(key);
+    await this.redis.del(key, ...jtis.map((j) => `auth:session:${j}`));
+    return jtis.length;
   }
 
   /** Valide le jeton ET l'existence de la session serveur (révocation immédiate à la déconnexion). */

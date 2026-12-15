@@ -72,7 +72,7 @@ export function StatCard({ icon, label, value, hint, tone = 'blue' }: { icon: Re
       <div className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', bg)}>{icon}</div>
       <div className="min-w-0">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        <p className="mt-1 truncate text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
+        <p className="mt-1 break-words text-2xl font-semibold leading-tight tabular-nums text-slate-900">{value}</p>
         {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
       </div>
     </div>

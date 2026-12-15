@@ -52,8 +52,10 @@ export function maskPhone(p: string): string {
   return p.length > 6 ? `${p.slice(0, 6)}****${p.slice(-2)}` : p;
 }
 
-export function clientIp(req: { ip?: string; headers?: Record<string, unknown>; socket?: { remoteAddress?: string } }): string | undefined {
-  const xf = req.headers?.['x-forwarded-for'];
-  if (typeof xf === 'string' && xf.length) return xf.split(',')[0].trim();
+/**
+ * Adresse IP du client telle qu'Express la calcule selon le réglage « trust proxy » (TRUST_PROXY).
+ * L'en-tête X-Forwarded-For n'est jamais lu directement : un client pourrait y écrire n'importe quoi.
+ */
+export function clientIp(req: { ip?: string; socket?: { remoteAddress?: string } }): string | undefined {
   return req.ip ?? req.socket?.remoteAddress;
 }

@@ -103,13 +103,24 @@ export class InvoicesService {
     }
   }
 
+  /**
+   * Annulation sous verrou de ligne : l'initiation d'un paiement prend le même verrou (SELECT … FOR UPDATE),
+   * donc soit le paiement voit la facture annulée, soit l'annulation voit le paiement. Jamais les deux.
+   */
   async cancel(id: string) {
-    const inv = await this.get(id);
-    if (!PAYABLE.includes(inv.status)) throw new BadRequestException({ code: 'INVOICE_NOT_CANCELLABLE', message: 'Seules les factures impayées peuvent être annulées' });
-    if (inv.payments.some((p) => ['CREATED', 'PENDING', 'SUCCESS'].includes(p.status))) {
-      throw new ConflictException({ code: 'PAYMENT_IN_PROGRESS', message: 'Un paiement est en cours pour cette facture' });
-    }
-    return this.prisma.invoice.update({ where: { id: inv.id }, data: { status: 'CANCELLED' } });
+    const found = await this.get(id);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "invoices" WHERE id = ${found.id} FOR UPDATE`;
+      const inv = await tx.invoice.findUniqueOrThrow({
+        where: { id: found.id },
+        include: { payments: { where: { status: { in: ['CREATED', 'PENDING', 'SUCCESS'] } }, select: { id: true } } },
+      });
+      if (!PAYABLE.includes(inv.status)) throw new BadRequestException({ code: 'INVOICE_NOT_CANCELLABLE', message: 'Seules les factures impayées peuvent être annulées' });
+      if (inv.payments.length) {
+        throw new ConflictException({ code: 'PAYMENT_IN_PROGRESS', message: 'Un paiement est en cours pour cette facture' });
+      }
+      return tx.invoice.update({ where: { id: inv.id }, data: { status: 'CANCELLED' } });
+    });
   }
 
   /** Passe en retard les factures échues non payées. */
