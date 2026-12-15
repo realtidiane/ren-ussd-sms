@@ -1,0 +1,9 @@
+node_modules
+dist
+prof
+*.tsbuildinfo
+.env
+.env.*
+test
+coverage
+npm-debug.log

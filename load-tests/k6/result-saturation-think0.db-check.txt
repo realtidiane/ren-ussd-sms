@@ -1,0 +1,31 @@
+ controle | invoiceId | count 
+----------+-----------+-------
+(0 rows)
+
+ controle | id 
+----------+----
+(0 rows)
+
+ controle | id 
+----------+----
+(0 rows)
+
+ controle | id | count 
+----------+----+-------
+(0 rows)
+
+ controle | idempotencyKey | count 
+----------+----------------+-------
+(0 rows)
+
+       controle       | status  | count 
+----------------------+---------+-------
+ paiements par statut | SUCCESS |   691
+ paiements par statut | FAILED  |     2
+(2 rows)
+
+   controle    | count 
+---------------+-------
+ sessions USSD |  4748
+(1 row)
+

@@ -1,0 +1,79 @@
+name: ren-ussd-sms
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ren}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-ren}
+    command: ["postgres", "-c", "max_connections=200"]
+    ports:
+      - "${PG_HOST_PORT:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ren} -d ${POSTGRES_DB:-ren}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000"]
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ren}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ren}?schema=public&connection_limit=20
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?WEBHOOK_SECRET is required}
+      PROVIDER_API_KEY: ${PROVIDER_API_KEY:?PROVIDER_API_KEY is required}
+      USSD_GATEWAY_KEY: ${USSD_GATEWAY_KEY:?USSD_GATEWAY_KEY is required}
+      PROVIDER_BASE_URL: http://127.0.0.1:3000/api/provider
+      PUBLIC_BASE_URL: http://127.0.0.1:3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8088,http://127.0.0.1:8088,http://localhost:5173,http://127.0.0.1:5173}
+      SEED_ON_START: ${SEED_ON_START:-true}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      PROVIDER_SETTLE_DELAY_MS: ${PROVIDER_SETTLE_DELAY_MS:-400}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-600}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      USSD_PAYMENT_WAIT_MS: ${USSD_PAYMENT_WAIT_MS:-800}
+    ports:
+      - "${BACKEND_HOST_PORT:-3000}:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_HOST_PORT:-8088}:80"
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,225 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/ussd-load.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 1m15s max duration (incl. graceful stop):
+              * ussd: 200 looping VUs for 45s (gracefulStop: 30s)
+
+
+Run    [ 100% ] setup()
+ussd   [   0% ]
+
+Run    [ 100% ] setup()
+ussd   [   0% ]
+
+Run    [ 100% ] setup()
+ussd   [   0% ]
+
+Run    [ 100% ] setup()
+ussd   [   0% ]
+time="2026-12-15T11:37:54Z" level=info msg="setup : 900/900 abonnés+factures neufs prêts" source=console
+
+running (0m05.0s), 200/200 VUs, 0 complete and 0 interrupted iterations
+ussd   [   0% ] 200 VUs  00.1s/45s
+
+running (0m06.0s), 200/200 VUs, 2 complete and 0 interrupted iterations
+ussd   [   2% ] 200 VUs  01.1s/45s
+
+running (0m07.0s), 200/200 VUs, 62 complete and 0 interrupted iterations
+ussd   [   5% ] 200 VUs  02.1s/45s
+
+running (0m08.0s), 200/200 VUs, 143 complete and 0 interrupted iterations
+ussd   [   7% ] 200 VUs  03.1s/45s
+
+running (0m09.0s), 200/200 VUs, 206 complete and 0 interrupted iterations
+ussd   [   9% ] 200 VUs  04.1s/45s
+
+running (0m10.0s), 200/200 VUs, 284 complete and 0 interrupted iterations
+ussd   [  11% ] 200 VUs  05.1s/45s
+
+running (0m11.0s), 200/200 VUs, 345 complete and 0 interrupted iterations
+ussd   [  14% ] 200 VUs  06.1s/45s
+
+running (0m12.0s), 200/200 VUs, 425 complete and 0 interrupted iterations
+ussd   [  16% ] 200 VUs  07.1s/45s
+
+running (0m13.0s), 200/200 VUs, 527 complete and 0 interrupted iterations
+ussd   [  18% ] 200 VUs  08.1s/45s
+
+running (0m14.0s), 200/200 VUs, 643 complete and 0 interrupted iterations
+ussd   [  20% ] 200 VUs  09.1s/45s
+
+running (0m15.0s), 200/200 VUs, 740 complete and 0 interrupted iterations
+ussd   [  22% ] 200 VUs  10.1s/45s
+
+running (0m16.0s), 200/200 VUs, 815 complete and 0 interrupted iterations
+ussd   [  25% ] 200 VUs  11.1s/45s
+
+running (0m17.0s), 200/200 VUs, 925 complete and 0 interrupted iterations
+ussd   [  27% ] 200 VUs  12.1s/45s
+
+running (0m18.0s), 200/200 VUs, 1023 complete and 0 interrupted iterations
+ussd   [  29% ] 200 VUs  13.1s/45s
+
+running (0m19.0s), 200/200 VUs, 1127 complete and 0 interrupted iterations
+ussd   [  31% ] 200 VUs  14.1s/45s
+
+running (0m20.0s), 200/200 VUs, 1226 complete and 0 interrupted iterations
+ussd   [  34% ] 200 VUs  15.1s/45s
+
+running (0m21.0s), 200/200 VUs, 1339 complete and 0 interrupted iterations
+ussd   [  36% ] 200 VUs  16.1s/45s
+
+running (0m22.0s), 200/200 VUs, 1455 complete and 0 interrupted iterations
+ussd   [  38% ] 200 VUs  17.1s/45s
+
+running (0m23.0s), 200/200 VUs, 1568 complete and 0 interrupted iterations
+ussd   [  40% ] 200 VUs  18.1s/45s
+
+running (0m24.0s), 200/200 VUs, 1669 complete and 0 interrupted iterations
+ussd   [  43% ] 200 VUs  19.1s/45s
+
+running (0m25.0s), 200/200 VUs, 1775 complete and 0 interrupted iterations
+ussd   [  45% ] 200 VUs  20.1s/45s
+
+running (0m26.0s), 200/200 VUs, 1861 complete and 0 interrupted iterations
+ussd   [  47% ] 200 VUs  21.1s/45s
+
+running (0m27.0s), 200/200 VUs, 1984 complete and 0 interrupted iterations
+ussd   [  49% ] 200 VUs  22.1s/45s
+
+running (0m28.0s), 200/200 VUs, 2084 complete and 0 interrupted iterations
+ussd   [  51% ] 200 VUs  23.1s/45s
+
+running (0m29.0s), 200/200 VUs, 2199 complete and 0 interrupted iterations
+ussd   [  54% ] 200 VUs  24.1s/45s
+
+running (0m30.0s), 200/200 VUs, 2289 complete and 0 interrupted iterations
+ussd   [  56% ] 200 VUs  25.1s/45s
+
+running (0m31.0s), 200/200 VUs, 2381 complete and 0 interrupted iterations
+ussd   [  58% ] 200 VUs  26.1s/45s
+
+running (0m32.0s), 200/200 VUs, 2495 complete and 0 interrupted iterations
+ussd   [  60% ] 200 VUs  27.1s/45s
+
+running (0m33.0s), 200/200 VUs, 2599 complete and 0 interrupted iterations
+ussd   [  62% ] 200 VUs  28.1s/45s
+
+running (0m34.0s), 200/200 VUs, 2719 complete and 0 interrupted iterations
+ussd   [  65% ] 200 VUs  29.1s/45s
+
+running (0m35.0s), 200/200 VUs, 2813 complete and 0 interrupted iterations
+ussd   [  67% ] 200 VUs  30.1s/45s
+
+running (0m36.0s), 200/200 VUs, 2931 complete and 0 interrupted iterations
+ussd   [  69% ] 200 VUs  31.1s/45s
+
+running (0m37.0s), 200/200 VUs, 3032 complete and 0 interrupted iterations
+ussd   [  71% ] 200 VUs  32.1s/45s
+
+running (0m38.0s), 200/200 VUs, 3143 complete and 0 interrupted iterations
+ussd   [  74% ] 200 VUs  33.1s/45s
+
+running (0m39.0s), 200/200 VUs, 3268 complete and 0 interrupted iterations
+ussd   [  76% ] 200 VUs  34.1s/45s
+
+running (0m40.0s), 200/200 VUs, 3382 complete and 0 interrupted iterations
+ussd   [  78% ] 200 VUs  35.1s/45s
+
+running (0m41.0s), 200/200 VUs, 3480 complete and 0 interrupted iterations
+ussd   [  80% ] 200 VUs  36.1s/45s
+
+running (0m42.0s), 200/200 VUs, 3595 complete and 0 interrupted iterations
+ussd   [  82% ] 200 VUs  37.1s/45s
+
+running (0m43.0s), 200/200 VUs, 3718 complete and 0 interrupted iterations
+ussd   [  85% ] 200 VUs  38.1s/45s
+
+running (0m44.0s), 200/200 VUs, 3823 complete and 0 interrupted iterations
+ussd   [  87% ] 200 VUs  39.1s/45s
+
+running (0m45.0s), 200/200 VUs, 3943 complete and 0 interrupted iterations
+ussd   [  89% ] 200 VUs  40.1s/45s
+
+running (0m46.0s), 200/200 VUs, 4041 complete and 0 interrupted iterations
+ussd   [  91% ] 200 VUs  41.1s/45s
+
+running (0m47.0s), 200/200 VUs, 4169 complete and 0 interrupted iterations
+ussd   [  94% ] 200 VUs  42.1s/45s
+
+running (0m48.0s), 200/200 VUs, 4300 complete and 0 interrupted iterations
+ussd   [  96% ] 200 VUs  43.1s/45s
+
+running (0m49.0s), 200/200 VUs, 4432 complete and 0 interrupted iterations
+ussd   [  98% ] 200 VUs  44.1s/45s
+
+running (0m50.0s), 181/200 VUs, 4567 complete and 0 interrupted iterations
+ussd ↓ [ 100% ] 200 VUs  45s
+
+running (0m51.0s), 059/200 VUs, 4689 complete and 0 interrupted iterations
+ussd ↓ [ 100% ] 200 VUs  45s
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+    ussd_pay_final_ms
+    ✗ 'p(95)<1000' p(95)=2.87s
+
+    ussd_screen_ms
+    ✓ 'p(95)<1000' p(95)=438.05ms
+    ✓ 'p(99)<1000' p(99)=820.48ms
+
+    ussd_screen_ok
+    ✓ 'rate>0.99' rate=100.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 30190   582.264749/s
+    checks_succeeded...: 100.00% 30190 out of 30190
+    checks_failed......: 0.00%   0 out of 30190
+
+    ✓ HTTP 200
+    ✓ écran reçu
+
+    CUSTOM
+    fresh_payments_attempted.......: 633     12.208466/s
+    ussd_pay_contended_ms..........: avg=1.9s     min=100.33ms med=1.93s    max=3.33s p(90)=3.08s    p(95)=3.11s   
+    ussd_pay_final_ms..............: avg=1.82s    min=215.23ms med=1.75s    max=3.78s p(90)=2.6s     p(95)=2.87s   
+    ussd_screen_ms.................: avg=218.98ms min=8.3ms    med=192.51ms max=2.36s p(90)=369.94ms p(95)=438.05ms
+    ussd_screen_ok.................: 100.00% 15095 out of 15095
+
+    HTTP
+    http_req_duration..............: avg=259.6ms  min=7.14ms   med=181.26ms max=3.78s p(90)=399.83ms p(95)=644.9ms 
+      { expected_response:true }...: avg=259.6ms  min=7.14ms   med=181.26ms max=3.78s p(90)=399.83ms p(95)=644.9ms 
+    http_req_failed................: 0.00%   0 out of 16896
+    http_reqs......................: 16896   325.867678/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.92s    min=606.82ms med=1.65s    max=7.61s p(90)=3.49s    p(95)=4.25s   
+    iterations.....................: 4748    91.573138/s
+    vus............................: 60      min=0              max=200
+    vus_max........................: 200     min=200            max=200
+
+    NETWORK
+    data_received..................: 19 MB   370 kB/s
+    data_sent......................: 5.6 MB  107 kB/s
+
+
+
+
+running (0m51.8s), 000/200 VUs, 4748 complete and 0 interrupted iterations
+ussd ✓ [ 100% ] 200 VUs  45s
+time="2026-12-15T11:38:41Z" level=error msg="thresholds on metrics 'ussd_pay_final_ms' have been crossed"

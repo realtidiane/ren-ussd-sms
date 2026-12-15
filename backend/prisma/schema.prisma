@@ -1,0 +1,401 @@
+// REN - Régie des Eaux de Ndayane | Schéma PostgreSQL
+// Montants : entiers en francs CFA (jamais de décimaux).
+// Les garanties d'idempotence reposent sur des contraintes UNIQUE (voir aussi la migration
+// "payment_integrity" : index unique partiel "un seul paiement actif par facture" + CHECK).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SubscriberStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum Language {
+  FR
+  WO
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+}
+
+enum Operator {
+  ORANGE_MONEY
+  WAVE
+  FREE_MONEY
+}
+
+enum PaymentSource {
+  USSD
+  API
+  ADMIN
+}
+
+enum SmsStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+enum SmsType {
+  RECEIPT
+  FAILURE
+  INFO
+}
+
+enum ProviderTxStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum UssdSessionStatus {
+  ACTIVE
+  ENDED
+  EXPIRED
+}
+
+enum ReconciliationStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum DiscrepancyType {
+  MISSING_AT_PROVIDER
+  MISSING_AT_REN
+  AMOUNT_MISMATCH
+  REFERENCE_MISMATCH
+  STATUS_MISMATCH
+  STALE_PENDING
+  DUPLICATE_TRANSACTION
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ResolutionStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  IGNORED
+}
+
+enum LeakStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique // ADMIN | SUPERVISOR | AGENT
+  label       String
+  permissions String[]
+  createdAt   DateTime @default(now())
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  roleId       String
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  role         Role      @relation(fields: [roleId], references: [id])
+  auditLogs    AuditLog[]
+
+  @@index([roleId])
+  @@map("users")
+}
+
+model Subscriber {
+  id           String           @id @default(uuid())
+  number       String           @unique // REN001...
+  firstName    String
+  lastName     String
+  phone        String // format E.164 sans espace, ex. +221771000001
+  address      String
+  neighborhood String
+  status       SubscriberStatus @default(ACTIVE)
+  language     Language         @default(FR)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  invoices     Invoice[]
+  payments     Payment[]
+  leakReports  LeakReport[]
+
+  @@index([phone])
+  @@index([lastName, firstName])
+  @@map("subscribers")
+}
+
+model Invoice {
+  id           String        @id @default(uuid())
+  reference    String        @unique // FAC-2026-REN001-11
+  subscriberId String
+  period       String // ex. 2026-11
+  amount       Int // FCFA
+  issuedAt     DateTime
+  dueDate      DateTime
+  status       InvoiceStatus @default(PENDING)
+  paidAt       DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  subscriber   Subscriber    @relation(fields: [subscriberId], references: [id])
+  payments     Payment[]
+
+  @@unique([subscriberId, period]) // une facture par abonné et par période
+  @@index([status, dueDate])
+  @@index([subscriberId])
+  @@map("invoices")
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  reference      String        @unique // REN-2026-00001 (référence marchand envoyée au fournisseur)
+  idempotencyKey String        @unique // REN-PAYMENT-2026-000001
+  invoiceId      String
+  subscriberId   String
+  amount         Int // FCFA
+  operator       Operator
+  phone          String // numéro payeur (mobile money / USSD)
+  status         PaymentStatus @default(CREATED)
+  source         PaymentSource @default(API)
+  providerTxId   String?       @unique
+  failureReason  String?
+  confirmedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  invoice        Invoice       @relation(fields: [invoiceId], references: [id])
+  subscriber     Subscriber    @relation(fields: [subscriberId], references: [id])
+  events         PaymentEvent[]
+  sms            SmsNotification[]
+
+  @@index([status, createdAt])
+  @@index([invoiceId])
+  @@index([subscriberId, createdAt])
+  @@index([phone, createdAt])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id              String         @id @default(uuid())
+  paymentId       String?
+  providerEventId String?        @unique // déduplication des webhooks
+  type            String // WEBHOOK | TRANSITION | PROVIDER_CALL | VERIFY | ...
+  fromStatus      PaymentStatus?
+  toStatus        PaymentStatus?
+  source          String
+  outcome         String         @default("APPLIED") // APPLIED | IGNORED | REJECTED | ...
+  payload         Json?
+  createdAt       DateTime       @default(now())
+  payment         Payment?       @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId, createdAt])
+  @@map("payment_events")
+}
+
+model IdempotencyKey {
+  id             String   @id @default(uuid())
+  key            String   @unique
+  scope          String // PAYMENT_CREATE
+  requestHash    String
+  paymentId      String?
+  responseStatus Int?
+  responseBody   Json?
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+// Registre du fournisseur Mobile Money SIMULÉ (aucun flux d'argent réel).
+model ProviderTransaction {
+  id             String           @id @default(uuid())
+  txId           String           @unique // identifiant côté fournisseur
+  merchantRef    String // référence REN envoyée par le marchand (volontairement non unique : permet d'injecter des doublons)
+  operator       Operator
+  amount         Int
+  phone          String
+  status         ProviderTxStatus @default(PENDING)
+  plannedOutcome ProviderTxStatus @default(SUCCESS)
+  callbackUrl    String?
+  webhookCount   Int              @default(0)
+  createdAt      DateTime         @default(now())
+  settledAt      DateTime?
+
+  @@index([merchantRef])
+  @@index([createdAt])
+  @@map("provider_transactions")
+}
+
+model SmsNotification {
+  id          String    @id @default(uuid())
+  dedupKey    String    @unique // RECEIPT:<paymentId> -> un seul reçu par paiement
+  to          String
+  content     String
+  type        SmsType
+  language    Language  @default(FR)
+  status      SmsStatus @default(QUEUED)
+  attempts    Int       @default(0)
+  paymentId   String?
+  error       String?
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+  payment     Payment?  @relation(fields: [paymentId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([paymentId])
+  @@index([to])
+  @@map("sms_notifications")
+}
+
+model UssdSession {
+  id        String            @id @default(uuid())
+  sessionId String            @unique
+  phone     String
+  state     String
+  data      Json?
+  language  Language          @default(FR)
+  status    UssdSessionStatus @default(ACTIVE)
+  steps     Int               @default(0)
+  startedAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  endedAt   DateTime?
+
+  @@index([phone, startedAt])
+  @@map("ussd_sessions")
+}
+
+model UssdLog {
+  id        String   @id @default(uuid())
+  sessionId String
+  phone     String
+  input     String
+  response  String
+  state     String
+  latencyMs Int
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+  @@map("ussd_logs")
+}
+
+model ReconciliationRun {
+  id            String                      @id @default(uuid())
+  date          DateTime // jour réconcilié (00:00 UTC)
+  status        ReconciliationStatus        @default(RUNNING)
+  trigger       String // MANUAL | SCHEDULED
+  triggeredBy   String?
+  renCount      Int                         @default(0)
+  providerCount Int                         @default(0)
+  comparedCount Int                         @default(0)
+  anomalyCount  Int                         @default(0)
+  startedAt     DateTime                    @default(now())
+  finishedAt    DateTime?
+  error         String?
+  discrepancies ReconciliationDiscrepancy[]
+
+  @@index([date])
+  @@index([startedAt])
+  @@map("reconciliation_runs")
+}
+
+model ReconciliationDiscrepancy {
+  id               String           @id @default(uuid())
+  runId            String
+  reference        String
+  type             DiscrepancyType
+  renAmount        Int?
+  providerAmount   Int?
+  date             DateTime
+  severity         Severity
+  status           ResolutionStatus @default(OPEN)
+  paymentId        String?
+  providerTxId     String?
+  note             String?
+  resolutionNote   String?
+  resolvedBy       String?
+  resolvedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  run              ReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@index([status, severity])
+  @@index([reference])
+  @@map("reconciliation_discrepancies")
+}
+
+model LeakReport {
+  id               String      @id @default(uuid())
+  reference        String      @unique // FUI-2026-00001
+  subscriberId     String?
+  subscriberNumber String
+  phone            String?
+  type             String // CONDUITE | COMPTEUR | BORNE | AUTRE
+  location         String
+  description      String
+  status           LeakStatus  @default(NEW)
+  comment          String?
+  handledBy        String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  subscriber       Subscriber? @relation(fields: [subscriberId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([subscriberNumber])
+  @@map("leak_reports")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  userEmail String?
+  action    String
+  entity    String?
+  entityId  String?
+  result    String // SUCCESS | FAILURE
+  ip        String?
+  details   Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([action])
+  @@map("audit_logs")
+}
